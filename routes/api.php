@@ -5,11 +5,27 @@ use App\Http\Controllers\Api\ServiceController;
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\SubscriptionController;
 
-// Route Resource otomatis untuk fungsi index, store, show, update, dan destroy
-Route::apiResource("services", ServiceController::class);
+/*
+|--------------------------------------------------------------------------
+| API Routes
+|--------------------------------------------------------------------------
+*/
 
-// Route Patch tambahan khusus untuk fungsi activate dan deactivate
-Route::patch("services/{service}/activate", [ServiceController::class, "activate"]);
-Route::patch("services/{service}/deactivate", [ServiceController::class, "deactivate"]);
+// ==================== ROUTE UNTUK SERVICES ====================
+// Poin 7: Endpoint khusus untuk mengubah status Service (PATCH)
+Route::patch('services/{service}/change-status', [ServiceController::class, 'changeStatus']);
+// Poin 1, 2, 3, 4, 5, 6: Meng-handle Create, Read, Update, Delete, & Filter Status
+Route::apiResource('services', ServiceController::class);
+
+
+// ==================== ROUTE UNTUK CUSTOMERS ====================
+// Poin 7: Endpoint khusus untuk mengubah status Customer (PATCH)
+Route::patch('customers/{customer}/change-status', [CustomerController::class, 'changeStatus']);
+// Poin 1, 2, 3, 4, 5, 6: Meng-handle Create, Read, Update, Delete, & Filter Status
 Route::apiResource('customers', CustomerController::class);
-Route::apiResource('subscriptions', SubscriptionController::class);
+
+
+// ==================== ROUTE UNTUK SUBSCRIPTIONS ====================
+// Poin 1, 4, 5, 7: Meng-handle transaksi langganan dan update status langganan
+// (Sesuai request dosen: tidak ada fitur Update Data selain status & tidak ada fitur Delete)
+Route::apiResource('subscriptions', SubscriptionController::class)->except(['destroy']);

@@ -10,13 +10,13 @@ use Illuminate\Http\JsonResponse;
 class CustomerController extends Controller
 {
     /**
-     * Menampilkan semua data customer (Bisa difilter status)
+     * 4 & 6. Menampilkan semua data customer (Bisa difilter status)
      */
     public function index(Request $request): JsonResponse
     {
         $query = Customer::query();
 
-        // Fitur Filter: jika ada parameter ?status=active atau ?status=inactive
+        // Poin 6: Filter Status (?status=active atau ?status=inactive)
         if ($request->has('status')) {
             $status = $request->query('status') === 'active';
             $query->where('status', $status);
@@ -32,7 +32,7 @@ class CustomerController extends Controller
     }
 
     /**
-     * Menambahkan customer baru (POST)
+     * 1. Menambahkan customer baru (POST)
      */
     public function store(Request $request): JsonResponse
     {
@@ -54,7 +54,7 @@ class CustomerController extends Controller
     }
 
     /**
-     * Menampilkan detail satu customer (GET by ID)
+     * 5. Menampilkan detail satu customer (GET by ID)
      */
     public function show(Customer $customer): JsonResponse
     {
@@ -66,7 +66,7 @@ class CustomerController extends Controller
     }
 
     /**
-     * Memperbarui data customer (PUT/PATCH)
+     * 2. Memperbarui data customer (PUT/PATCH selain subscription)
      */
     public function update(Request $request, Customer $customer): JsonResponse
     {
@@ -88,11 +88,10 @@ class CustomerController extends Controller
     }
 
     /**
-     * Menghapus data customer (DELETE)
+     * 3. Menghapus data customer (DELETE selain subscription)
      */
     public function destroy(Customer $customer): JsonResponse
     {
-        // Proteksi Keamanan: Jangan hapus jika customer punya riwayat langganan aktif
         if ($customer->subscriptions()->exists()) {
             return response()->json([
                 'success' => false,
@@ -105,6 +104,23 @@ class CustomerController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Customer deleted successfully'
+        ], 200);
+    }
+
+    /**
+     * 7. Endpoint Khusus: Mengubah Status Customer secara instan (Toggle Status)
+     */
+    public function changeStatus(Customer $customer): JsonResponse
+    {
+        // Membalikkan status otomatis (true jadi false, false jadi true)
+        $customer->update([
+            'status' => !$customer->status
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Customer status changed successfully',
+            'data' => $customer
         ], 200);
     }
 }
