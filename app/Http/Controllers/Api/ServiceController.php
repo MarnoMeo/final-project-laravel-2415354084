@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Http\Controllers;
 namespace App\Http\Controllers\Api;
 
 use App\Models\Service;
 use Illuminate\Http\Request;
+use App\Http\Controllers\Controller;
 
 class ServiceController extends Controller
 {
@@ -12,6 +12,8 @@ class ServiceController extends Controller
     public function index()
     {
         $services = Service::latest()->get();
+        // Karena ini di folder API, biasanya kita mengembalikan JSON, 
+        // tapi jika dosen minta view, kode ini sudah benar.
         return view('services', compact('services'));
     }
 
