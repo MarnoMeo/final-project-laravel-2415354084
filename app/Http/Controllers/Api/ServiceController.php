@@ -1,117 +1,63 @@
 <?php
 
+namespace App\Http\Controllers;
 namespace App\Http\Controllers\Api;
 
-use App\Http\Controllers\Controller;
 use App\Models\Service;
 use Illuminate\Http\Request;
-use Illuminate\Http\JsonResponse;
 
 class ServiceController extends Controller
 {
-    /**
-     * 4 & 6. Menampilkan semua data (Bisa difilter berdasarkan status)
-     */
-    public function index(Request $request): JsonResponse
+    // Menampilkan daftar semua service
+    public function index()
     {
-        $query = Service::query();
-
-        // Poin 6: Fitur Filter Status (?status=active atau ?status=inactive)
-        if ($request->has('status')) {
-            $status = $request->query('status') === 'active';
-            $query->where('status', $status);
-        }
-
-        $services = $query->latest()->get();
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Services retrieved successfully',
-            'data' => $services
-        ], 200);
+        $services = Service::latest()->get();
+        return view('services', compact('services'));
     }
 
-    /**
-     * 1. Menambah data baru
-     */
-    public function store(Request $request): JsonResponse
+    // Menyimpan data service baru
+    public function store(Request $request)
     {
-        $validatedData = $request->validate([
+        $data = $request->validate([
             'name' => 'required|string|max:255',
-            'price' => 'required|integer|min:0',
+            'price' => 'required|numeric',
             'description' => 'nullable|string',
-            'status' => 'nullable|boolean',
+            'status' => 'required'
         ]);
 
-        $service = Service::create($validatedData);
+        $data['status'] = ($data['status'] === 'active');
+        Service::create($data);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Service created successfully',
-            'data' => $service
-        ], 201);
+        return redirect('/services')->with('success', 'Service berhasil ditambah!');
     }
 
-    /**
-     * 5. Menampilkan detail data berdasarkan ID
-     */
-    public function show(Service $service): JsonResponse
+    // Mengupdate data service
+    public function update(Request $request, Service $service)
     {
-        return response()->json([
-            'success' => true,
-            'message' => 'Service detail retrieved',
-            'data' => $service
-        ], 200);
-    }
-
-    /**
-     * 2. Memperbarui data (Selain subscription)
-     */
-    public function update(Request $request, Service $service): JsonResponse
-    {
-        $validatedData = $request->validate([
-            'name' => 'sometimes|required|string|max:255',
-            'price' => 'sometimes|required|integer|min:0',
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'price' => 'required|numeric',
             'description' => 'nullable|string',
-            'status' => 'nullable|boolean',
+            'status' => 'required'
         ]);
 
-        $service->update($validatedData);
+        $data['status'] = ($data['status'] === 'active');
+        $service->update($data);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Service updated successfully',
-            'data' => $service
-        ], 200);
+        return redirect('/services')->with('success', 'Service berhasil diupdate!');
     }
 
-    /**
-     * 3. Menghapus data (Selain subscription)
-     */
-    public function destroy(Service $service): JsonResponse
+    // Menghapus service
+    public function destroy(Service $service)
     {
         $service->delete();
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Service deleted successfully'
-        ], 200);
+        return redirect('/services')->with('success', 'Service berhasil dihapus!');
     }
 
-    /**
-     * 7. Endpoint Khusus: Mengubah Status Service secara instan (Toggle Status)
-     */
-    public function changeStatus(Service $service): JsonResponse
+    // Mengubah status aktif/non-aktif
+    public function changeStatus(Service $service)
     {
-        // Membalikkan status: jika true jadi false, jika false jadi true
-        $service->update([
-            'status' => !$service->status
-        ]);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Service status changed successfully',
-            'data' => $service
-        ], 200);
+        $service->update(['status' => !$service->status]);
+        return redirect('/services')->with('success', 'Status berhasil diubah!');
     }
 }

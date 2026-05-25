@@ -3,99 +3,142 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Subscription;
 use App\Models\Service;
 use Illuminate\Http\Request;
-use Illuminate\Http\JsonResponse;
 
-class SubscriptionController extends Controller
+class ServiceController extends Controller
 {
     /**
-     * Menampilkan semua data langganan beserta data Customer & Service (Eager Loading)
+     * Menampilkan semua data (Bisa untuk Web Blade atau API JSON)
      */
-    public function index(): JsonResponse
+    public function index(Request $request)
     {
-        // Menggunakan with() agar data customer dan service otomatis ikut terbawa dalam JSON
-        $subscriptions = Subscription::with(['customer', 'service'])->latest()->get();
+        $query = Service::query();
 
+        if ($request->has('status')) {
+            $status = $request->query('status') === 'active';
+            $query->where('status', $status);
+        }
+
+        $services = $query->latest()->get();
+
+        // JIKA DIAKSES LEWAT BROWSER BIASA (Tampilan Web HTML)
+        if (!$request->wantsJson() && !$request->is('api/*')) {
+            return view('services', compact('services'));
+        }
+
+        // JIKA DIAKSES OLEH API (Flutter)
         return response()->json([
             'success' => true,
-            'message' => 'Subscriptions retrieved successfully',
-            'data' => $subscriptions
+            'message' => 'Services retrieved successfully',
+            'data' => $services
         ], 200);
     }
 
     /**
-     * Membuat transaksi langganan baru (POST)
+     * Menambah data baru
      */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request)
     {
         $validatedData = $request->validate([
-            'customer_id' => 'required|exists:customers,id', // Harus ada di tabel customers
-            'service_id'  => 'required|exists:services,id',  // Harus ada di tabel services
-            'start_date'  => 'required|date',
-            'end_date'    => 'required|date|after:start_date', // Tanggal selesai harus setelah tanggal mulai
+            'name' => 'required|string|max:255',
+            'price' => 'required|integer|min:0',
+            'description' => 'nullable|string',
+            'status' => 'nullable',
         ]);
 
-        // LOGIKA OTOMATIS: Ambil harga dari tabel services berdasarkan service_id yang dipilih
-        $service = Service::findOrFail($request->service_id);
-        $validatedData['total_price'] = $service->price;
-        $validatedData['status'] = 'active';
+        if (isset($validatedData['status'])) {
+            $validatedData['status'] = ($validatedData['status'] === 'active' || $validatedData['status'] === '1' || $validatedData['status'] === true);
+        }
 
-        $subscription = Subscription::create($validatedData);
+        $service = Service::create($validatedData);
 
-        // Muat relasinya agar output JSON lengkap
-        $subscription->load(['customer', 'service']);
+        if (!$request->wantsJson() && !$request->is('api/*')) {
+            return redirect('/services')->with('success', 'Service created successfully');
+        }
 
         return response()->json([
             'success' => true,
-            'message' => 'Subscription created successfully',
-            'data' => $subscription
+            'message' => 'Service created successfully',
+            'data' => $service
         ], 201);
     }
 
     /**
-     * Menampilkan detail satu transaksi langganan
+     * Menampilkan detail data berdasarkan ID
      */
-    public function show(Subscription $subscription): JsonResponse
+    public function show(Service $service)
     {
-        $subscription->load(['customer', 'service']);
-
         return response()->json([
             'success' => true,
-            'message' => 'Subscription detail retrieved',
-            'data' => $subscription
+            'message' => 'Service detail retrieved',
+            'data' => $service
         ], 200);
     }
 
     /**
-     * Memperbarui status langganan (Misal: cancelled atau expired)
+     * Memperbarui data
      */
-    public function update(Request $request, Subscription $subscription): JsonResponse
+    public function update(Request $request, Service $service)
     {
         $validatedData = $request->validate([
-            'status' => 'required|in:active,expired,cancelled',
+            'name' => 'sometimes|required|string|max:255',
+            'price' => 'sometimes|required|integer|min:0',
+            'description' => 'nullable|string',
+            'status' => 'nullable',
         ]);
 
-        $subscription->update($validatedData);
+        if (isset($validatedData['status'])) {
+            $validatedData['status'] = ($validatedData['status'] === 'active' || $validatedData['status'] === '1' || $validatedData['status'] === true);
+        }
+
+        $service->update($validatedData);
+
+        if (!$request->wantsJson() && !$request->is('api/*')) {
+            return redirect('/services')->with('success', 'Service updated successfully');
+        }
 
         return response()->json([
             'success' => true,
-            'message' => 'Subscription status updated successfully',
-            'data' => $subscription
+            'message' => 'Service updated successfully',
+            'data' => $service
         ], 200);
     }
 
     /**
-     * Menghapus riwayat transaksi langganan
+     * Menghapus data
      */
-    public function destroy(Subscription $subscription): JsonResponse
+    public function destroy(Request $request, Service $service)
     {
-        $subscription->delete();
+        $service->delete();
+
+        if (!$request->wantsJson() && !$request->is('api/*')) {
+            return redirect('/services')->with('success', 'Service deleted successfully');
+        }
 
         return response()->json([
             'success' => true,
-            'message' => 'Subscription deleted successfully'
+            'message' => 'Service deleted successfully'
+        ], 200);
+    }
+
+    /**
+     * Toggle Status Instan
+     */
+    public function changeStatus(Request $request, Service $service)
+    {
+        $service->update([
+            'status' => !$service->status
+        ]);
+
+        if (!$request->wantsJson() && !$request->is('api/*')) {
+            return redirect('/services')->with('success', 'Service status changed successfully');
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Service status changed successfully',
+            'data' => $service
         ], 200);
     }
 }
